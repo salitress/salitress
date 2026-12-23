@@ -1,0 +1,46 @@
+# Rebuilds the README graphics every day with fresh data:
+# GitHub activity in the header, the writeups on the website and,
+# when the server publishes them, yesterday's honeypot numbers.
+name: Refresh graphics
+
+on:
+  schedule:
+    - cron: "23 5 * * *"   # daily, 05:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the font tooling
+        run: pip install fonttools brotli uharfbuzz
+
+      - name: Build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/build.py
+
+      - name: Commit what changed
+        run: |
+          git add -A README.md README.es.md assets tools/data
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh graphics"
+          git push

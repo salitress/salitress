@@ -1,20 +1,33 @@
 #!/usr/bin/env python3
-"""Builds every graphic the profile README uses into assets/.
+"""Builds every graphic the profile README uses, in English and Spanish.
 
     pip install fonttools brotli uharfbuzz
     python3 tools/build.py
 
-Each graphic has a wide version and a narrow one for phones; the README
-picks between them with <picture>. Edit the data at the top of a function,
-run the script, commit the SVGs.
-"""
-import math
+Each graphic has a wide version and a narrow one for phones; the READMEs
+pick between them with <picture>. English goes to assets/, Spanish to
+assets/es/ (the strings live in i18n.py).
 
-from engine import (BG, BG2, BG3, BLUE, FG, FG2, FG3, GREEN, LINE, LINE2, RED,
-                    Svg, arrow, face, mark, mix, width)
+Three things are live and refresh on every run (see data.py): the GitHub
+activity in the header, the writeups listed on the website and, once the
+server publishes them, yesterday's numbers from the honeypot. A scheduled
+workflow runs this daily and commits whatever changed.
+"""
+import json
+import re
+
+import data
+from engine import (BG, BG2, BG3, BLUE, FG, FG2, FG3, GREEN, LINE, LINE2, RED, ROOT,
+                    Svg, arrow, face, lang, mark, mix, set_lang, tr, width)
+from i18n import ES
 
 SITE = "ADRIANSALAS.TECH"
 ROLE = [("SYSADMIN", FG), ("/", RED), ("JUNIOR PENTESTER", FG), ("/", RED), ("eJPTv2", FG)]
+
+# Filled in by main() before anything is drawn.
+ACTIVITY = None   # weeks x days of activity levels, or None
+WRITEUPS = []     # what the website lists
+STATS = None      # honeypot numbers, or None while there are none
 
 
 # --------------------------------------------------------------- header --
@@ -27,26 +40,24 @@ def outline_text(svg, x, y, s, size, cls):
     return w
 
 
-def matrix(svg, x0, y0, cols, rows, step=13.5):
-    """A field of terminal glyphs that shimmers: signal on a quiet screen."""
-    ramp = ":-=+*"
-    for i, ch in enumerate(ramp):
+MATRIX_RAMP = ":-=+*"                    # nothing, then four levels of activity
+MATRIX_OPACITY = [.22, .5, .68, .85, 1]
+
+
+def matrix(svg, x0, y0, grid, step=13.5):
+    """GitHub activity as terminal glyphs: one column per week, Sunday on top."""
+    grid = grid or [[0] * 7 for _ in range(data.WEEKS)]
+    for i, ch in enumerate(MATRIX_RAMP):
         d, _ = face("mono").outline(ch, 13)
         svg.defs.append(f'<path id="m{i}" d="{d}"/>')
     bands = [[] for _ in range(6)]
-    for r in range(rows):
-        for c in range(cols):
-            # two soft blobs plus a little deterministic noise
-            u, v = c / (cols - 1), r / (rows - 1)
-            f = (math.exp(-((u - .38) ** 2 / .035 + (v - .32) ** 2 / .09))
-                 + .75 * math.exp(-((u - .7) ** 2 / .05 + (v - .68) ** 2 / .12)))
-            f += ((c * 7 + r * 13) % 5 - 2) * .035
-            if f < .12:
+    for c, column in enumerate(grid):
+        for r, level in enumerate(column):
+            if level is None:  # a day that has not happened yet
                 continue
-            level = min(len(ramp) - 1, int(f * len(ramp)))
-            op = min(1, .3 + f * .7)
             bands[(c + 2 * r) % 6].append(
-                f'<use href="#m{level}" x="{x0 + c * step:.1f}" y="{y0 + r * step * 1.25:.1f}" opacity="{op:.2f}"/>')
+                f'<use href="#m{level}" x="{x0 + c * step:.1f}" y="{y0 + r * step * 1.25:.1f}" '
+                f'opacity="{MATRIX_OPACITY[level]}"/>')
     for i, band in enumerate(bands):
         svg.add(f'<g class="tw" style="animation-delay:-{i * .8:.1f}s" fill="{RED}">{"".join(band)}</g>')
 
@@ -54,10 +65,13 @@ def matrix(svg, x0, y0, cols, rows, step=13.5):
 HEADER_CSS = (
     ".r{animation:rise 1.1s cubic-bezier(.16,1,.3,1) .1s both}.r2{animation-delay:.24s}.r3{animation-delay:.38s}"
     "@keyframes rise{from{transform:translateY(190px)}}"
-    ".tw{animation:tw 4.8s ease-in-out infinite}@keyframes tw{50%{opacity:.25}}"
+    ".tw{animation:tw 4.8s ease-in-out infinite}@keyframes tw{50%{opacity:.55}}"
     ".cur{animation:cur 1.1s steps(1) infinite}@keyframes cur{50%{opacity:0}}"
 )
 HEADER_LABEL = "Adrián Salas Pérez. Sysadmin and junior pentester, eJPTv2. Red and blue team."
+
+# Something for whoever reads the source instead of looking at the picture.
+SOUVENIR = '<metadata id="not-just-a-picture">ZmxhZ3tyMzRkX2IzZjByM19ydW5uMW5nfQ==</metadata>'
 
 
 def clip_line(svg, n, y_top, height):
@@ -66,11 +80,13 @@ def clip_line(svg, n, y_top, height):
 
 def header():
     s = Svg(1200, 440, HEADER_LABEL, HEADER_CSS)
+    s.head = SOUVENIR
     pad, size = 60, 140
     mark(s, pad, 42, 20)
     s.text(pad + 34, 59, "ADRIÁN SALAS", size=18, track=.14)
     s.text(1200 - pad, 59, SITE, size=18, fill=FG3, track=.14, anchor="end")
-    matrix(s, 850, 118, 22, 7)
+    s.text(1200 - pad, 88, "GITHUB ACTIVITY / LAST 22 WEEKS", size=15, fill=FG3, track=.08, anchor="end")
+    matrix(s, 849, 108, ACTIVITY)
 
     b1, b2 = 196, 322
     clip_line(s, 1, b1 - 150, 156)
@@ -90,6 +106,7 @@ def header():
 
 def header_mobile():
     s = Svg(640, 650, HEADER_LABEL, HEADER_CSS, rx=10)
+    s.head = SOUVENIR
     pad, size = 40, 146
     mark(s, pad, 44, 24)
     s.text(pad + 40, 64, "ADRIÁN SALAS", size=22, track=.12)
@@ -312,6 +329,85 @@ def palantir_mobile():
     s.save("palantir-mobile.svg")
 
 
+# ------------------------------------------------------------- writeups --
+
+WRITEUPS_LABEL = "{n} Hack The Box writeups, retired machines only: {names}. Read them on adriansalas.tech."
+LEVELS = {"easy": 1, "medium": 2, "hard": 3, "insane": 4}
+SHOWN = 7  # cards; the eighth slot is the link to the website
+
+
+def writeups_label():
+    return tr(WRITEUPS_LABEL).format(n=len(WRITEUPS), names=", ".join(w["name"] for w in WRITEUPS))
+
+
+def os_tag(text):
+    return text.replace("Active Directory", "AD").replace(", ", " / ").upper()
+
+
+def meter(s, x, y, level, size):
+    """Difficulty as filled squares, right-aligned at x."""
+    for i in range(3):
+        on = i < min(level, 3)
+        s.add(f'<rect x="{x - (3 - i) * size * 1.5 + size * .5:.1f}" y="{y:.1f}" width="{size}" height="{size}" '
+              f'fill="{RED if on else "none"}" stroke="{RED if on else LINE2}"/>')
+
+
+def writeups_head(s, x, y, k=1.0):
+    nw = s.text(x - 3, y, f"{len(WRITEUPS):02d}", "i900", 84 * k, FG, track=-.05)
+    s.text(x + nw + 18 * k, y - 32 * k, "Hack The Box writeups", "i800", 27 * k, FG, track=-.02)
+    s.text(x + nw + 18 * k, y - 5 * k, "retired machines only, mostly Active Directory", size=16 * k, fill=FG3)
+
+
+def cta(s, x, y, w, h, size):
+    """The website's button: bone slab, hard red shadow."""
+    s.add(f'<rect x="{x + 6}" y="{y + 6}" width="{w - 6}" height="{h - 6}" fill="{RED}"/>'
+          f'<rect x="{x}" y="{y}" width="{w - 6}" height="{h - 6}" fill="{FG}"/>')
+    tw = s.text(x + 18, y + h * .44, "Read them all", "i800", size, BG, track=-.02)
+    arrow(s, x + 18 + tw + 12, y + h * .44 - size * .62, size * .56, BG, "ne", 2.6)
+    s.text(x + 18, y + h * .44 + size * 1.05, "adriansalas.tech/writeups", size=size * .56, fill=BG3)
+
+
+def writeups():
+    cols, gap, cw, ch, y0 = 4, 16, 258, 104, 196
+    cells = WRITEUPS[:SHOWN]
+    rows = -(-(len(cells) + 1) // cols)
+    s = Svg(1200, y0 + rows * (ch + gap) - gap + 48, writeups_label())
+    s.label_tag(1140, 64, "RED TEAM / WRITEUPS", RED, 16, anchor="end")
+    writeups_head(s, 60, 152)
+    for i in range(len(cells) + 1):
+        x, y = 60 + (i % cols) * (cw + gap), y0 + (i // cols) * (ch + gap)
+        if i == len(cells):
+            cta(s, x, y, cw, ch, 25)
+            break
+        w = cells[i]
+        s.add(f'<rect x="{x + .5}" y="{y + .5}" width="{cw - 1}" height="{ch - 1}" fill="{BG3}" stroke="{LINE}"/>')
+        meter(s, x + cw - 14, y + 18, LEVELS.get(w["difficulty"], 2), 9)
+        s.text(x + 18, y + 42, w["name"], "i800", 25, FG, track=-.02)
+        s.text(x + 18, y + 67, os_tag(w["os"]), size=14.5, fill=FG2, track=.05)
+        s.text(x + 18, y + 88, f'{tr(w["difficulty"].upper())} · {w["steps"]} {tr("STEPS")}', size=13.5, fill=FG3,
+               track=.05)
+    s.save("writeups.svg")
+
+
+def writeups_mobile():
+    rh, y0 = 82, 236
+    cells = WRITEUPS[:SHOWN]
+    s = Svg(640, y0 + len(cells) * rh + 150, writeups_label(), rx=10)
+    s.label_tag(40, 68, "RED TEAM / WRITEUPS", RED, 20)
+    nw = s.text(37, 176, f"{len(WRITEUPS):02d}", "i900", 100, FG, track=-.05)
+    first, second = ("Writeups de", "Hack The Box") if lang() == "es" else ("Hack The Box", "writeups")
+    s.text(40 + nw + 18, 134, first, "i800", 34, FG, track=-.02)
+    s.text(40 + nw + 18, 172, second, "i800", 34, FG, track=-.02)
+    for i, w in enumerate(cells):
+        y = y0 + i * rh
+        s.add(f'<rect x="40.5" y="{y + .5}" width="559" height="{rh - 11}" fill="{BG3}" stroke="{LINE}"/>')
+        meter(s, 584, y + 18, LEVELS.get(w["difficulty"], 2), 11)
+        s.text(60, y + 34, w["name"], "i800", 29, FG, track=-.02)
+        s.text(60, y + 59, f'{os_tag(w["os"])} · {tr(w["difficulty"].upper())}', size=17, fill=FG3, track=.05)
+    cta(s, 40, y0 + len(cells) * rh + 8, 560, 96, 30)
+    s.save("writeups-mobile.svg")
+
+
 # ------------------------------------------------------------- honeypot --
 
 MINUS = "#F26D6D"
@@ -384,23 +480,104 @@ def flow(s, x, y, step, k=1.0):
     return ys[-1]
 
 
+LIVE_LABEL = ("Honeypot SIEM: attackers reach a Cowrie SSH decoy through pfSense on an isolated VLAN. Filebeat and "
+              "native ingest pipelines feed Elasticsearch, Kibana shows it on a public dashboard, and a Python "
+              "bot sends real-time alerts to Telegram. In the last {h} hours: {c} connections from {u} sources "
+              "and {l} login attempts.")
+LIVE_NOTE = "// real numbers from my honeypot, as of {when} UTC"
+
+
+def num(n):
+    """1234567 -> 1,234,567 (1.234.567 in Spanish)."""
+    text = f"{n:,}"
+    return text.replace(",", ".") if lang() == "es" else text
+
+
+def honeypot_label():
+    if not STATS:
+        return HONEYPOT_LABEL
+    return tr(LIVE_LABEL).format(h=STATS["window_hours"], c=num(STATS["connections"]),
+                                 u=num(STATS["unique_sources"]), l=num(STATS["login_attempts"]))
+
+
+def live_note(short=False):
+    template = "// real numbers, as of {when} UTC" if short else LIVE_NOTE
+    return tr(template).format(when=STATS["generated_at"][:16].replace("T", " "))
+
+
+def ranking(s, x, y, w, title, rows, colour, size, lh):
+    """A titled top-five: label, count, and a thin bar for scale."""
+    s.text(x, y, title, size=size * .86, fill=FG3, track=.1)
+    top = max((n for _, _, n in rows), default=1) or 1
+    for i, (code, name, n) in enumerate(rows[:5]):
+        yy = y + lh * (i + 1.15)
+        cx = x
+        if code:
+            cx += s.text(x, yy, code, size=size, fill=FG3) + size * .7
+        s.text(cx, yy, name, size=size, fill=FG)
+        s.text(x + w, yy, num(n), size=size, fill=FG2, anchor="end")
+        s.add(f'<rect x="{x}" y="{yy + size * .42:.1f}" width="{w}" height="2" fill="{LINE}"/>'
+              f'<rect x="{x}" y="{yy + size * .42:.1f}" width="{max(2, w * n / top):.1f}" height="2" fill="{colour}"/>')
+
+
+def board(s, x, y, w, h, size, lh, stacked=False):
+    """Yesterday on the honeypot, in the same frame the sample log uses."""
+    s.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{BG}" stroke="{LINE2}"/>'
+          f'<path d="M{x} {y + lh * 1.25:.0f}h{w}" stroke="{LINE2}"/>')
+    for i in range(3):
+        s.add(f'<rect x="{x + 16 + i * size * 1.05:.1f}" y="{y + lh * .62 - size * .3:.1f}" width="{size * .6:.1f}" '
+              f'height="{size * .6:.1f}" fill="{LINE2}"/>')
+    s.text(x + w - 16, y + lh * .62 + size * .3, tr("cowrie: last {h} h").format(h=STATS["window_hours"]),
+           size=size * .92, fill=FG3, anchor="end")
+    pad = 22
+    third = (w - 2 * pad) / 3
+    figures = [("CONNECTIONS", STATS["connections"]), ("UNIQUE SOURCES", STATS["unique_sources"]),
+               ("LOGIN ATTEMPTS", STATS["login_attempts"])]
+    big = size * 3
+    fit = min(1.0, (third - 30) / max(width(num(n), "i900", big, -.04) for _, n in figures))
+    yn = y + lh * 1.25 + big * 1.12
+    for i, (label, n) in enumerate(figures):
+        s.text(x + pad + i * third - 2, yn, num(n), "i900", big * fit, FG, track=-.04)
+        s.text(x + pad + i * third, yn + size * 1.6, label, size=size * .82, fill=FG3, track=.08)
+    yl = yn + size * 3.1
+    s.add(f'<path d="M{x} {yl:.0f}h{w}" stroke="{LINE2}"/>')
+    origins = [(c["code"], c["name"], c["count"]) for c in STATS["countries"]]
+    users = [("", u["name"], u["count"]) for u in STATS["usernames"]]
+    if stacked:
+        ranking(s, x + pad, yl + lh, w - 2 * pad, "TOP ORIGINS", origins, RED, size, lh)
+        ranking(s, x + pad, yl + lh * 7.4, w - 2 * pad, "MOST TRIED USERNAMES", users, BLUE, size, lh)
+    else:
+        half = (w - 3 * pad) / 2
+        ranking(s, x + pad, yl + lh, half, "TOP ORIGINS", origins, RED, size, lh)
+        ranking(s, x + 2 * pad + half, yl + lh, half, "MOST TRIED USERNAMES", users, BLUE, size, lh)
+
+
 def honeypot():
     step = 62
-    s = Svg(1200, 474, HONEYPOT_LABEL, honeypot_css(len(LOG), step * 4 + 44))
+    s = Svg(1200, 474, honeypot_label(), honeypot_css(len(LOG), step * 4 + 44))
     s.label_tag(1140, 64, "BLUE TEAM / DETECTION", BLUE, 16, anchor="end")
-    terminal(s, 50, 50, 660, 340, 16.5, 34)
-    s.text(50, 426, SAMPLE_NOTE, size=15.5, fill=FG3)
+    if STATS:
+        board(s, 50, 50, 660, 340, 15.5, 27)
+        s.text(50, 426, live_note(), size=15.5, fill=FG3)
+    else:
+        terminal(s, 50, 50, 660, 340, 16.5, 34)
+        s.text(50, 426, SAMPLE_NOTE, size=15.5, fill=FG3)
     flow(s, 768, 120, step)
     s.save("honeypot.svg")
 
 
 def honeypot_mobile():
     step, k = 88, 1.4
-    s = Svg(640, 1090, HONEYPOT_LABEL, honeypot_css(len(LOG), step * 4 + 44 * k), rx=10)
+    top = 664 if STATS else 392
+    s = Svg(640, top + 698, honeypot_label(), honeypot_css(len(LOG), step * 4 + 44 * k), rx=10)
     s.label_tag(40, 68, "BLUE TEAM / DETECTION", BLUE, 20)
-    terminal(s, 40, 98, 560, 392, 20, 40, short=True)
-    s.text(40, 526, "// simulated sample, RFC 5737 addresses", size=19, fill=FG3)
-    flow(s, 62, 594, step, k)
+    if STATS:
+        board(s, 40, 98, 560, top, 19, 36, stacked=True)
+        s.text(40, 98 + top + 36, live_note(short=True), size=19, fill=FG3)
+    else:
+        terminal(s, 40, 98, 560, top, 20, 40, short=True)
+        s.text(40, 98 + top + 36, "// simulated sample, RFC 5737 addresses", size=19, fill=FG3)
+    flow(s, 62, top + 202, step, k)
     s.save("honeypot-mobile.svg")
 
 
@@ -501,20 +678,67 @@ def footer_mobile():
     s.save("footer-mobile.svg")
 
 
-def main():
+# --------------------------------------------------------------- README --
+
+def block(text, name, body):
+    """Replace what sits between <!-- name:start --> and <!-- name:end -->."""
+    pattern = re.compile(rf"(<!-- {name}:start -->\n).*?(<!-- {name}:end -->)", re.S)
+    if not pattern.search(text):
+        raise SystemExit(f"README is missing the {name} markers")
+    return pattern.sub(lambda m: m.group(1) + body + m.group(2), text)
+
+
+def attack_map():
+    """Where the attempts came from, as GeoJSON: GitHub draws it as a map."""
+    spots = [c for c in (STATS or {}).get("countries", []) if "lat" in c]
+    if not spots:
+        return ""
+    features = [{"type": "Feature",
+                 "properties": {"name": c["name"] or c["code"], "attempts": c["count"]},
+                 "geometry": {"type": "Point", "coordinates": [c["lon"], c["lat"]]}} for c in spots]
+    return "```geojson\n" + json.dumps({"type": "FeatureCollection", "features": features}, indent=1) + "\n```\n"
+
+
+def update_readmes():
+    links = " · ".join(f'[{w["name"]}]({w["url"]})' for w in WRITEUPS) + "\n"
+    for name in ("README.md", "README.es.md"):
+        path = ROOT / name
+        text = path.read_text(encoding="utf-8")
+        text = block(text, "writeups", links)
+        text = block(text, "honeypot-map", attack_map())
+        path.write_text(text, encoding="utf-8")
+
+
+def graphics():
     header()
     header_mobile()
-    buttons()
     daynight()
     daynight_mobile()
     palantir()
     palantir_mobile()
+    writeups()
+    writeups_mobile()
     honeypot()
     honeypot_mobile()
     roadmap()
     roadmap_mobile()
     footer()
     footer_mobile()
+
+
+def main():
+    global ACTIVITY, WRITEUPS, STATS
+    ACTIVITY = data.activity_grid(data.contributions())
+    WRITEUPS = data.writeups()
+    STATS = data.honeypot()
+
+    set_lang("en")
+    buttons()  # no words to translate: both languages share them
+    graphics()
+    set_lang("es", ES)
+    graphics()
+    set_lang("en")
+    update_readmes()
 
 
 if __name__ == "__main__":

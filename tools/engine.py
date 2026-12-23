@@ -3,13 +3,12 @@
 Text is converted to outlines, so every graphic renders the same on any
 machine: GitHub shows SVGs through <img>, where web fonts cannot load.
 
-Fonts are the two the website uses (Inter and JetBrains Mono). They are
-fetched once from adriansalas.tech into tools/.cache/ and never committed.
+The fonts are the two the website uses, Inter and JetBrains Mono (both
+under the SIL Open Font License, see tools/fonts/).
 """
 from __future__ import annotations
 
 import io
-import urllib.request
 from pathlib import Path
 
 import uharfbuzz as hb
@@ -19,8 +18,24 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE = Path(__file__).resolve().parent / ".cache"
-FONT_URL = "https://adriansalas.tech/assets/fonts/"
+FONTS = Path(__file__).resolve().parent / "fonts"
+
+# Language of the build. Every string that is drawn goes through tr().
+_lang, _table = "en", {}
+
+
+def set_lang(lang: str, table: dict | None = None):
+    global _lang, _table
+    _lang, _table = lang, table or {}
+
+
+def lang() -> str:
+    return _lang
+
+
+def tr(s: str) -> str:
+    return _table.get(s, s)
+
 
 # Palette: the same tokens as the website's stylesheet.
 BG, BG2, BG3 = "#09090B", "#101012", "#17171A"
@@ -39,14 +54,7 @@ def mix(a: str, b: str, t: float) -> str:
 
 
 def _font(name: str) -> TTFont:
-    path = CACHE / name
-    if not path.exists():
-        CACHE.mkdir(exist_ok=True)
-        # the site refuses urllib's default User-Agent
-        req = urllib.request.Request(FONT_URL + name, headers={"User-Agent": "curl/8"})
-        with urllib.request.urlopen(req) as r:
-            path.write_bytes(r.read())
-    return TTFont(path)
+    return TTFont(FONTS / name)
 
 
 def _sfnt(tt: TTFont) -> bytes:
@@ -68,7 +76,7 @@ class Face:
     def shape(self, text: str, size: float, track: float = 0.0):
         """Return ([(glyph id, x, y), ...], advance width). track is in em."""
         buf = hb.Buffer()
-        buf.add_str(text)
+        buf.add_str(tr(text))
         buf.guess_segment_properties()
         hb.shape(self.hb, buf, self.features)
         k = size / self.upm
@@ -115,7 +123,8 @@ def width(text: str, f: str = "mono", size: float = 18, track: float = 0.0) -> f
 class Svg:
     def __init__(self, w: int, h: int, label: str, css: str = "", frame: bool = True,
                  bg: str = BG2, rx: int = 8):
-        self.w, self.h, self.label, self.css = w, h, label, css
+        self.w, self.h, self.label, self.css = w, h, tr(label), css
+        self.head = ""  # extra elements placed right after <title>
         self.defs: list[str] = []
         self.glyph_ids: dict = {}
         self.body: list[str] = []
@@ -187,13 +196,15 @@ class Svg:
         defs = f"<defs>{''.join(self.defs)}</defs>" if self.defs else ""
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" '
                 f'width="{self.w}" height="{self.h}" role="img" aria-label="{self.label}">'
-                f"<title>{self.label}</title>{style}{defs}{''.join(self.body)}</svg>\n")
+                f"<title>{self.label}</title>{self.head}{style}{defs}{''.join(self.body)}</svg>\n")
 
     def save(self, name: str):
-        out = ROOT / "assets" / name
-        out.parent.mkdir(exist_ok=True)
+        """Write to assets/, or assets/<lang>/ for a translated build."""
+        folder = ROOT / "assets" if _lang == "en" else ROOT / "assets" / _lang
+        folder.mkdir(parents=True, exist_ok=True)
+        out = folder / name
         out.write_text(self.render(), encoding="utf-8")
-        print(f"{name:28s} {out.stat().st_size / 1024:6.1f} kB")
+        print(f"{str(out.relative_to(ROOT)):34s} {out.stat().st_size / 1024:6.1f} kB")
 
 
 def mark(svg: Svg, x: float, y: float, s: float):

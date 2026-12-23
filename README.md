@@ -1,3 +1,6 @@
+<!-- Curious? Good. The header is not just a picture: open it as text. -->
+<p align="right"><b>English</b> · <a href="README.es.md">Español</a></p>
+
 <p>
 <a href="https://adriansalas.tech">
 <picture>
@@ -57,7 +60,7 @@ A single Python 3 file with a standard-library-only core; every external tool is
 <a href="https://adriansalas.tech/proyectos/honeypot/dashboard/">
 <picture>
 <source media="(max-width: 600px)" srcset="./assets/honeypot-mobile.svg">
-<img src="./assets/honeypot.svg" width="100%" alt="Attackers reach a Cowrie SSH decoy through pfSense on an isolated VLAN. Filebeat and native ingest pipelines feed Elasticsearch, Kibana shows it on a public dashboard, and a Python bot sends real-time alerts to Telegram. The log shown is a simulated sample.">
+<img src="./assets/honeypot.svg" width="100%" alt="Attackers reach a Cowrie SSH decoy through pfSense on an isolated VLAN. Filebeat and native ingest pipelines feed Elasticsearch, Kibana shows it on a public dashboard, and a Python bot sends real-time alerts to Telegram.">
 </picture>
 </a>
 </p>
@@ -65,6 +68,27 @@ A single Python 3 file with a standard-library-only core; every external tool is
 A Cowrie SSH honeypot feeding Elasticsearch through native ingest pipelines, with Kibana on top and a Python bot that sends alerts to Telegram.
 It runs on my own Proxmox and pfSense, and it was my final-year project for ASIR (2026).
 The dashboard is public: **[see who is knocking right now](https://adriansalas.tech/proyectos/honeypot/dashboard/)**.
+
+<!-- honeypot-map:start -->
+<!-- honeypot-map:end -->
+
+## Writeups
+
+<p>
+<a href="https://adriansalas.tech/writeups/">
+<picture>
+<source media="(max-width: 600px)" srcset="./assets/writeups-mobile.svg">
+<img src="./assets/writeups.svg" width="100%" alt="Hack The Box writeups of retired machines, most of them Active Directory. Read them on adriansalas.tech.">
+</picture>
+</a>
+</p>
+
+Machines I solved and documented step by step: what I found, what I tried and why each technique works, dead ends included.
+Almost all of them are Active Directory, and only retired machines, as Hack The Box's rules ask.
+
+<!-- writeups:start -->
+[TombWatcher](https://adriansalas.tech/writeups/htb-tombwatcher/) · [Administrator](https://adriansalas.tech/writeups/htb-administrator/) · [Postman](https://adriansalas.tech/writeups/htb-postman/) · [Fluffy](https://adriansalas.tech/writeups/htb-fluffy/) · [Forest](https://adriansalas.tech/writeups/htb-forest/) · [Sauna](https://adriansalas.tech/writeups/htb-sauna/) · [Active](https://adriansalas.tech/writeups/htb-active/)
+<!-- writeups:end -->
 
 ## Where I am on the road
 
@@ -129,3 +153,5 @@ Every module I study and every box I break ends up in my notes.
 </p>
 
 The quickest way to reach me is [adrian@adriansalas.tech](mailto:adrian@adriansalas.tech).
+
+<sub>PS: there is a flag hidden somewhere in this profile. If you find it, tell me how you got there.</sub>
