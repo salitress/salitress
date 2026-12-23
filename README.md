@@ -100,6 +100,7 @@ Almost all of them are Active Directory, and only retired machines, as Hack The 
 </p>
 
 SMR and ASIR are Spain's vocational diplomas in microcomputer systems and network systems administration.
+The eJPTv2 can be checked: **[verify the credential at INE](https://certs.ine.com/36219b7f-5b0f-48eb-91b0-51d63b574463)**.
 
 ## What I work with
 

@@ -100,6 +100,7 @@ Casi todas son de Active Directory, y solo publico máquinas retiradas, como pid
 </p>
 
 SMR y ASIR son los ciclos de Formación Profesional de Sistemas Microinformáticos y Redes y de Administración de Sistemas Informáticos en Red.
+El eJPTv2 se puede comprobar: **[verifica la credencial en INE](https://certs.ine.com/36219b7f-5b0f-48eb-91b0-51d63b574463)**.
 
 ## Con qué trabajo
 
