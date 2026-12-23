@@ -14,9 +14,10 @@ https://adriansalas.tech/proyectos/honeypot/stats.json once a day.
 Only totals leave the server: counts, countries and the usernames tried
 most often. No IP addresses, no passwords, no session contents.
 
-Standard library only. The field names below are Cowrie's own plus the
-default target of Elasticsearch's geoip processor; change them to match the
-ingest pipeline (text fields need their `.keyword` sub-field for terms).
+Standard library only. The index and field names below match my cluster:
+Filebeat ships Cowrie's own fields and the ingest pipeline puts the location
+under `geo`. Change them to match yours (text fields need their `.keyword`
+sub-field for terms).
 """
 import base64
 import datetime as dt
@@ -28,16 +29,16 @@ import tempfile
 import urllib.request
 
 ES_URL = os.environ.get("ES_URL", "https://localhost:9200")
-INDEX = os.environ.get("ES_INDEX", "cowrie-*")
+INDEX = os.environ.get("ES_INDEX", "filebeat-*")
 HOURS = int(os.environ.get("HOURS", "24"))
 
 TIME = "@timestamp"
 EVENT = "eventid"
 SOURCE_IP = "src_ip"
 USERNAME = "username"
-COUNTRY_CODE = "geoip.country_iso_code"
-COUNTRY_NAME = "geoip.country_name"
-LOCATION = "geoip.location"  # a geo_point
+COUNTRY_CODE = "geo.country_iso_code"
+COUNTRY_NAME = "geo.country_name"
+LOCATION = "geo.location"  # a geo_point
 
 QUERY = {
     "size": 0,
