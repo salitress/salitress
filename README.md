@@ -87,7 +87,7 @@ Machines I solved and documented step by step: what I found, what I tried and wh
 Almost all of them are Active Directory, and only retired machines, as Hack The Box's rules ask.
 
 <!-- writeups:start -->
-[TombWatcher](https://adriansalas.tech/writeups/htb-tombwatcher/) · [Administrator](https://adriansalas.tech/writeups/htb-administrator/) · [Postman](https://adriansalas.tech/writeups/htb-postman/) · [Fluffy](https://adriansalas.tech/writeups/htb-fluffy/) · [Forest](https://adriansalas.tech/writeups/htb-forest/) · [Sauna](https://adriansalas.tech/writeups/htb-sauna/) · [Active](https://adriansalas.tech/writeups/htb-active/)
+[Curiosity](https://adriansalas.tech/writeups/thl-curiosity/) · [Voleur](https://adriansalas.tech/writeups/htb-voleur/) · [TombWatcher](https://adriansalas.tech/writeups/htb-tombwatcher/) · [Administrator](https://adriansalas.tech/writeups/htb-administrator/) · [DC02](https://adriansalas.tech/writeups/hmv-dc02/) · [Postman](https://adriansalas.tech/writeups/htb-postman/) · [Fluffy](https://adriansalas.tech/writeups/htb-fluffy/) · [Forest](https://adriansalas.tech/writeups/htb-forest/) · [Sauna](https://adriansalas.tech/writeups/htb-sauna/) · [Active](https://adriansalas.tech/writeups/htb-active/)
 <!-- writeups:end -->
 
 ## Where I am on the road

@@ -87,7 +87,7 @@ Máquinas que he resuelto y documentado paso a paso: qué encontré, qué probé
 Casi todas son de Active Directory, y solo publico máquinas retiradas, como piden las normas de Hack The Box.
 
 <!-- writeups:start -->
-[TombWatcher](https://adriansalas.tech/writeups/htb-tombwatcher/) · [Administrator](https://adriansalas.tech/writeups/htb-administrator/) · [Postman](https://adriansalas.tech/writeups/htb-postman/) · [Fluffy](https://adriansalas.tech/writeups/htb-fluffy/) · [Forest](https://adriansalas.tech/writeups/htb-forest/) · [Sauna](https://adriansalas.tech/writeups/htb-sauna/) · [Active](https://adriansalas.tech/writeups/htb-active/)
+[Curiosity](https://adriansalas.tech/writeups/thl-curiosity/) · [Voleur](https://adriansalas.tech/writeups/htb-voleur/) · [TombWatcher](https://adriansalas.tech/writeups/htb-tombwatcher/) · [Administrator](https://adriansalas.tech/writeups/htb-administrator/) · [DC02](https://adriansalas.tech/writeups/hmv-dc02/) · [Postman](https://adriansalas.tech/writeups/htb-postman/) · [Fluffy](https://adriansalas.tech/writeups/htb-fluffy/) · [Forest](https://adriansalas.tech/writeups/htb-forest/) · [Sauna](https://adriansalas.tech/writeups/htb-sauna/) · [Active](https://adriansalas.tech/writeups/htb-active/)
 <!-- writeups:end -->
 
 ## En qué punto del camino estoy

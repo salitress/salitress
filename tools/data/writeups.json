@@ -1,6 +1,22 @@
 [
  {
   "difficulty": "medium",
+  "name": "Curiosity",
+  "os": "Windows, Active Directory",
+  "platform": "The Hackers Labs",
+  "steps": 7,
+  "url": "https://adriansalas.tech/writeups/thl-curiosity/"
+ },
+ {
+  "difficulty": "medium",
+  "name": "Voleur",
+  "os": "Windows, Active Directory",
+  "platform": "Hack The Box",
+  "steps": 8,
+  "url": "https://adriansalas.tech/writeups/htb-voleur/"
+ },
+ {
+  "difficulty": "medium",
   "name": "TombWatcher",
   "os": "Windows, Active Directory",
   "platform": "Hack The Box",
@@ -14,6 +30,14 @@
   "platform": "Hack The Box",
   "steps": 7,
   "url": "https://adriansalas.tech/writeups/htb-administrator/"
+ },
+ {
+  "difficulty": "medium",
+  "name": "DC02",
+  "os": "Windows, Active Directory",
+  "platform": "HackMyVM",
+  "steps": 7,
+  "url": "https://adriansalas.tech/writeups/hmv-dc02/"
  },
  {
   "difficulty": "medium",
@@ -36,7 +60,7 @@
   "name": "Forest",
   "os": "Windows, Active Directory",
   "platform": "Hack The Box",
-  "steps": 6,
+  "steps": 7,
   "url": "https://adriansalas.tech/writeups/htb-forest/"
  },
  {
